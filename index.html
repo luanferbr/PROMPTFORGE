@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PromptForge — Professional prompt generator</title>
+<meta name="description" content="Describe what you need and get a professional, ready-to-paste prompt for ChatGPT, Claude, Cowork, or Codex — in your language." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#F4F5F7;
+    --surface:#FFFFFF;
+    --ink:#15161A;
+    --ink-2:#565B63;
+    --ink-3:#9499A1;
+    --rule:#E4E6EA;
+    --rule-strong:#D2D6DC;
+    --accent:#1F5BFF;
+    --accent-press:#1646D6;
+    --accent-tint:rgba(31,91,255,0.08);
+    --ok:#0E8C5B;
+    --radius:11px;
+    --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --sans:"Inter",system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans","Noto Sans JP","Noto Sans SC","Noto Sans Arabic",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:22px 20px 56px}
+
+  /* top bar */
+  .top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:30px}
+  .brand{font-family:var(--mono);font-weight:600;font-size:15px;letter-spacing:-0.01em;color:var(--ink);display:inline-flex;align-items:center;gap:2px}
+  .brand .caret{display:inline-block;width:8px;height:15px;background:var(--accent);margin-inline-start:3px;transform:translateY(2px)}
+  .langsel{position:relative}
+  .langsel select{
+    appearance:none;-webkit-appearance:none;
+    font-family:var(--mono);font-size:12.5px;color:var(--ink-2);
+    background:var(--surface);border:1px solid var(--rule-strong);
+    border-radius:8px;padding:7px 30px 7px 11px;cursor:pointer;
+  }
+  .langsel::after{content:"";position:absolute;inset-inline-end:11px;top:50%;width:6px;height:6px;border-right:1.6px solid var(--ink-3);border-bottom:1.6px solid var(--ink-3);transform:translateY(-65%) rotate(45deg);pointer-events:none}
+  [dir="rtl"] .langsel::after{transform:translateY(-65%) rotate(-135deg)}
+
+  /* hero */
+  .hero{padding:8px 0 34px}
+  .hero h1{
+    font-family:var(--mono);font-weight:500;
+    font-size:clamp(26px,6.2vw,40px);line-height:1.12;letter-spacing:-0.025em;
+    margin:0 0 16px;color:var(--ink);max-width:18ch;
+  }
+  .hero h1 .blink{display:inline-block;width:0.52em;height:1.02em;background:var(--accent);transform:translateY(0.14em);margin-inline-start:0.06em;animation:blink 1.15s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .hero p{font-size:clamp(15px,2.6vw,17px);color:var(--ink-2);margin:0;max-width:54ch}
+
+  /* card */
+  .card{background:var(--surface);border:1px solid var(--rule);border-radius:var(--radius);padding:22px 22px 24px;box-shadow:0 1px 2px rgba(20,22,26,0.03)}
+  .field + .field{margin-top:24px}
+  .eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:0.06em;text-transform:uppercase;color:var(--ink-2);margin:0 0 11px;display:flex;align-items:baseline;gap:8px}
+  .eyebrow .n{color:var(--accent);font-weight:600}
+
+  /* segmented */
+  .seg{display:flex;flex-wrap:wrap;gap:8px}
+  .seg button{
+    flex:1 1 auto;min-width:84px;
+    font-family:var(--sans);font-size:14px;font-weight:500;color:var(--ink-2);
+    background:var(--surface);border:1px solid var(--rule-strong);border-radius:8px;
+    padding:10px 12px;cursor:pointer;transition:border-color .12s,background .12s,color .12s;
+  }
+  .seg button:hover{border-color:var(--ink-3)}
+  .seg button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-tint);color:var(--ink);font-weight:600}
+  .seg button .sub{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink-3);margin-top:2px;font-weight:400}
+
+  /* textarea */
+  textarea{
+    width:100%;min-height:118px;resize:vertical;
+    font-family:var(--sans);font-size:15.5px;color:var(--ink);line-height:1.5;
+    background:var(--surface);border:1px solid var(--rule-strong);border-radius:9px;
+    padding:13px 14px;
+  }
+  textarea::placeholder{color:var(--ink-3)}
+  textarea:focus,.seg button:focus-visible,.langsel select:focus-visible,.btn:focus-visible,.copy:focus-visible{
+    outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-tint)
+  }
+
+  .row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:22px;flex-wrap:wrap}
+  .hint{font-family:var(--mono);font-size:11.5px;color:var(--ink-3)}
+  .hint.err{color:#C2381B}
+  .btn{
+    font-family:var(--sans);font-size:15px;font-weight:600;color:#fff;
+    background:var(--accent);border:1px solid var(--accent);border-radius:9px;
+    padding:11px 22px;cursor:pointer;transition:background .12s;display:inline-flex;align-items:center;gap:9px;
+  }
+  .btn:hover{background:var(--accent-press);border-color:var(--accent-press)}
+  .btn[disabled]{opacity:.6;cursor:default}
+  .btn .spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:none}
+  .btn.loading .spin{display:inline-block}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* output */
+  .out{margin-top:22px;border:1px solid var(--rule);border-radius:var(--radius);background:var(--surface);overflow:hidden;opacity:0;transform:translateY(8px);transition:opacity .28s ease,transform .28s ease}
+  .out.show{opacity:1;transform:none}
+  .out .bar-accent{height:2px;background:var(--accent)}
+  .out .head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--rule)}
+  .out .tag{font-family:var(--mono);font-size:11.5px;letter-spacing:0.03em;color:var(--ink-2);text-transform:uppercase}
+  .out .tag b{color:var(--ink);font-weight:600;text-transform:none}
+  .copy{font-family:var(--mono);font-size:12px;color:var(--accent);background:transparent;border:1px solid var(--rule-strong);border-radius:7px;padding:6px 12px;cursor:pointer;transition:border-color .12s,color .12s}
+  .copy:hover{border-color:var(--accent)}
+  .copy.done{color:var(--ok);border-color:var(--ok)}
+  .out pre{margin:0;padding:18px 16px;font-family:var(--mono);font-size:13px;line-height:1.62;color:var(--ink);white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere;max-height:60vh;overflow:auto}
+
+  footer{margin-top:30px;font-family:var(--mono);font-size:11px;line-height:1.6;color:var(--ink-3);max-width:60ch}
+
+  @media (max-width:480px){
+    .wrap{padding:18px 15px 48px}
+    .card{padding:18px 16px 20px}
+    .btn{width:100%;justify-content:center}
+    .row{margin-top:18px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .hero h1 .blink{animation:none}
+    .btn .spin{animation:none}
+    .out{transition:none}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <span class="brand">PromptForge<span class="caret" aria-hidden="true"></span></span>
+      <div class="langsel">
+        <select id="lang" aria-label="Interface language"></select>
+      </div>
+    </div>
+
+    <div class="hero">
+      <h1 id="heroTitle">Describe it. Get the prompt, written.<span class="blink" aria-hidden="true"></span></h1>
+      <p id="heroSub">Professional prompts for ChatGPT, Claude, Cowork, and Codex — in your language.</p>
+    </div>
+
+    <div class="card">
+      <div class="field">
+        <p class="eyebrow"><span class="n">01</span><span id="lblStep1">Target AI</span></p>
+        <div class="seg" id="seg" role="group" aria-label="Target AI">
+          <button type="button" data-target="chatgpt" aria-pressed="true">ChatGPT<span class="sub">GPT-5.x</span></button>
+          <button type="button" data-target="claude" aria-pressed="false">Claude<span class="sub">Opus / Sonnet</span></button>
+          <button type="button" data-target="cowork" aria-pressed="false">Cowork<span class="sub">agentic</span></button>
+          <button type="button" data-target="codex" aria-pressed="false">Codex<span class="sub">coding</span></button>
+        </div>
+      </div>
+
+      <div class="field">
+        <p class="eyebrow"><span class="n">02</span><span id="lblStep2">What do you need?</span></p>
+        <textarea id="brief" placeholder="e.g. A prompt to summarize contracts and flag risks"></textarea>
+        <div class="row">
+          <span class="hint" id="hint"></span>
+          <button class="btn" id="go" type="button">
+            <span class="spin" aria-hidden="true"></span>
+            <span id="goLabel">Generate prompt</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="out" id="out" aria-live="polite">
+      <div class="bar-accent" aria-hidden="true"></div>
+      <div class="head">
+        <span class="tag" id="outTag">Generated prompt</span>
+        <button class="copy" id="copy" type="button">Copy</button>
+      </div>
+      <pre id="outBody"></pre>
+    </div>
+
+    <footer id="foot">Powered by Google Gemini. The free tier may use prompts to train models — avoid confidential data.</footer>
+  </div>
+
+<script>
+/* ---------- translations ---------- */
+const LANGS = {
+  en:{name:"English",eng:"English",dir:"ltr",t:{
+    title:"Describe it. Get the prompt, written.",
+    sub:"Professional prompts for ChatGPT, Claude, Cowork, and Codex — in your language.",
+    step1:"Target AI", step2:"What do you need?",
+    ph:"e.g. A prompt to summarize contracts and flag risks",
+    go:"Generate prompt", going:"Generating…", outHead:"Generated prompt",
+    copy:"Copy", copied:"Copied", errEmpty:"Type a description first.",
+    errGeneric:"Something went wrong. Please try again.",
+    foot:"Powered by Google Gemini. The free tier may use prompts to train models — avoid confidential data."}},
+  pt:{name:"Português",eng:"Portuguese",dir:"ltr",t:{
+    title:"Descreva. Receba o prompt, redigido.",
+    sub:"Prompts profissionais para ChatGPT, Claude, Cowork e Codex, no seu idioma.",
+    step1:"IA de destino", step2:"Do que você precisa?",
+    ph:"ex.: Um prompt para resumir contratos e apontar riscos",
+    go:"Gerar prompt", going:"Gerando…", outHead:"Prompt gerado",
+    copy:"Copiar", copied:"Copiado", errEmpty:"Escreva uma descrição primeiro.",
+    errGeneric:"Algo deu errado. Tente novamente.",
+    foot:"Com tecnologia Google Gemini. O nível gratuito pode usar prompts para treinar modelos; evite dados sigilosos."}},
+  es:{name:"Español",eng:"Spanish",dir:"ltr",t:{
+    title:"Descríbelo. Recibe el prompt, redactado.",
+    sub:"Prompts profesionales para ChatGPT, Claude, Cowork y Codex, en tu idioma.",
+    step1:"IA de destino", step2:"¿Qué necesitas?",
+    ph:"p. ej.: Un prompt para resumir contratos y señalar riesgos",
+    go:"Generar prompt", going:"Generando…", outHead:"Prompt generado",
+    copy:"Copiar", copied:"Copiado", errEmpty:"Escribe una descripción primero.",
+    errGeneric:"Algo salió mal. Inténtalo de nuevo.",
+    foot:"Con tecnología de Google Gemini. El nivel gratuito puede usar prompts para entrenar modelos; evita datos confidenciales."}},
+  fr:{name:"Français",eng:"French",dir:"ltr",t:{
+    title:"Décrivez. Recevez le prompt, rédigé.",
+    sub:"Des prompts professionnels pour ChatGPT, Claude, Cowork et Codex, dans votre langue.",
+    step1:"IA cible", step2:"De quoi avez-vous besoin ?",
+    ph:"ex. : Un prompt pour résumer des contrats et signaler les risques",
+    go:"Générer le prompt", going:"Génération…", outHead:"Prompt généré",
+    copy:"Copier", copied:"Copié", errEmpty:"Saisissez d'abord une description.",
+    errGeneric:"Une erreur s'est produite. Réessayez.",
+    foot:"Propulsé par Google Gemini. L'offre gratuite peut utiliser les prompts pour entraîner les modèles ; évitez les données confidentielles."}},
+  de:{name:"Deutsch",eng:"German",dir:"ltr",t:{
+    title:"Beschreiben. Den fertigen Prompt erhalten.",
+    sub:"Professionelle Prompts für ChatGPT, Claude, Cowork und Codex – in Ihrer Sprache.",
+    step1:"Ziel-KI", step2:"Was brauchen Sie?",
+    ph:"z. B.: Ein Prompt, um Verträge zusammenzufassen und Risiken zu markieren",
+    go:"Prompt generieren", going:"Wird generiert…", outHead:"Generierter Prompt",
+    copy:"Kopieren", copied:"Kopiert", errEmpty:"Bitte zuerst eine Beschreibung eingeben.",
+    errGeneric:"Etwas ist schiefgelaufen. Bitte erneut versuchen.",
+    foot:"Bereitgestellt von Google Gemini. Im kostenlosen Tarif können Prompts zum Training verwendet werden – keine vertraulichen Daten eingeben."}},
+  it:{name:"Italiano",eng:"Italian",dir:"ltr",t:{
+    title:"Descrivi. Ricevi il prompt, scritto.",
+    sub:"Prompt professionali per ChatGPT, Claude, Cowork e Codex, nella tua lingua.",
+    step1:"IA di destinazione", step2:"Di cosa hai bisogno?",
+    ph:"es.: Un prompt per riassumere contratti e segnalare i rischi",
+    go:"Genera prompt", going:"Generazione…", outHead:"Prompt generato",
+    copy:"Copia", copied:"Copiato", errEmpty:"Scrivi prima una descrizione.",
+    errGeneric:"Qualcosa è andato storto. Riprova.",
+    foot:"Basato su Google Gemini. Il piano gratuito può usare i prompt per addestrare i modelli; evita dati riservati."}},
+  ja:{name:"日本語",eng:"Japanese",dir:"ltr",t:{
+    title:"書くだけ。仕上がったプロンプトを。",
+    sub:"ChatGPT、Claude、Cowork、Codex 向けのプロのプロンプトを、あなたの言語で。",
+    step1:"対象AI", step2:"何が必要ですか？",
+    ph:"例：契約書を要約しリスクを指摘するプロンプト",
+    go:"プロンプトを生成", going:"生成中…", outHead:"生成されたプロンプト",
+    copy:"コピー", copied:"コピーしました", errEmpty:"先に説明を入力してください。",
+    errGeneric:"問題が発生しました。もう一度お試しください。",
+    foot:"Google Gemini を使用。無料枠ではプロンプトがモデル学習に使われる場合があります。機密データは避けてください。"}},
+  zh:{name:"中文",eng:"Chinese",dir:"ltr",t:{
+    title:"只需描述，得到写好的提示词。",
+    sub:"为 ChatGPT、Claude、Cowork 和 Codex 生成专业提示词，使用你的语言。",
+    step1:"目标 AI", step2:"你需要什么？",
+    ph:"例如：一个用于总结合同并标注风险的提示词",
+    go:"生成提示词", going:"生成中…", outHead:"已生成的提示词",
+    copy:"复制", copied:"已复制", errEmpty:"请先输入描述。",
+    errGeneric:"出错了，请重试。",
+    foot:"由 Google Gemini 提供支持。免费套餐可能将提示词用于训练模型，请勿输入机密数据。"}},
+  ru:{name:"Русский",eng:"Russian",dir:"ltr",t:{
+    title:"Опишите задачу — получите готовый промпт.",
+    sub:"Профессиональные промпты для ChatGPT, Claude, Cowork и Codex на вашем языке.",
+    step1:"Целевой ИИ", step2:"Что вам нужно?",
+    ph:"напр.: Промпт для краткого изложения договоров и указания рисков",
+    go:"Создать промпт", going:"Создание…", outHead:"Готовый промпт",
+    copy:"Копировать", copied:"Скопировано", errEmpty:"Сначала введите описание.",
+    errGeneric:"Что-то пошло не так. Попробуйте снова.",
+    foot:"На базе Google Gemini. В бесплатном тарифе промпты могут использоваться для обучения моделей — не вводите конфиденциальные данные."}},
+  ar:{name:"العربية",eng:"Arabic",dir:"rtl",t:{
+    title:"صِف ما تريد، واحصل على البرومبت جاهزًا.",
+    sub:"برومبتات احترافية لـ ChatGPT وClaude وCowork وCodex، بلغتك.",
+    step1:"الذكاء الاصطناعي المستهدف", step2:"ماذا تحتاج؟",
+    ph:"مثال: برومبت لتلخيص العقود وإبراز المخاطر",
+    go:"إنشاء البرومبت", going:"جارٍ الإنشاء…", outHead:"البرومبت الناتج",
+    copy:"نسخ", copied:"تم النسخ", errEmpty:"اكتب وصفًا أولًا.",
+    errGeneric:"حدث خطأ ما. حاول مرة أخرى.",
+    foot:"مدعوم من Google Gemini. قد تُستخدم البرومبتات في الباقة المجانية لتدريب النماذج؛ تجنّب البيانات السرية."}}
+};
+const TARGET_LABEL = {chatgpt:"ChatGPT", claude:"Claude", cowork:"Cowork", codex:"Codex"};
+
+let cur = "en";
+let target = "chatgpt";
+
+const $ = (id)=>document.getElementById(id);
+
+function detectLang(){
+  const n = (navigator.language || "en").toLowerCase().split("-")[0];
+  return LANGS[n] ? n : "en";
+}
+
+function applyLang(code){
+  cur = code;
+  const L = LANGS[code], t = L.t;
+  document.documentElement.lang = code;
+  document.documentElement.dir = L.dir;
+  $("heroTitle").firstChild.textContent = t.title;
+  $("heroSub").textContent = t.sub;
+  $("lblStep1").textContent = t.step1;
+  $("lblStep2").textContent = t.step2;
+  $("brief").placeholder = t.ph;
+  $("goLabel").textContent = t.go;
+  $("outTag").innerHTML = t.outHead + ' · <b>' + TARGET_LABEL[target] + '</b> · ' + L.name;
+  $("copy").textContent = $("copy").classList.contains("done") ? t.copied : t.copy;
+  $("foot").textContent = t.foot;
+  $("hint").textContent = "";
+  $("hint").classList.remove("err");
+}
+
+function buildLangSelect(){
+  const sel = $("lang");
+  Object.keys(LANGS).forEach(code=>{
+    const o = document.createElement("option");
+    o.value = code; o.textContent = LANGS[code].name;
+    sel.appendChild(o);
+  });
+  sel.value = cur;
+  sel.addEventListener("change", e=>applyLang(e.target.value));
+}
+
+/* segmented control */
+$("seg").addEventListener("click", e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  target = b.dataset.target;
+  [...$("seg").children].forEach(x=>x.setAttribute("aria-pressed", x===b ? "true":"false"));
+  const L = LANGS[cur];
+  $("outTag").innerHTML = L.t.outHead + ' · <b>' + TARGET_LABEL[target] + '</b> · ' + L.name;
+});
+
+/* generate */
+async function generate(){
+  const t = LANGS[cur].t;
+  const brief = $("brief").value.trim();
+  const hint = $("hint");
+  hint.classList.remove("err");
+  if(!brief){ hint.textContent = t.errEmpty; hint.classList.add("err"); $("brief").focus(); return; }
+
+  const btn = $("go");
+  btn.classList.add("loading"); btn.disabled = true; $("goLabel").textContent = t.going; hint.textContent = "";
+
+  try{
+    const r = await fetch("/api/generate", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ target, brief, language: LANGS[cur].eng })
+    });
+    const data = await r.json();
+    if(!r.ok || !data.prompt){ throw new Error(data.error || "fail"); }
+    const out = $("out");
+    $("outBody").textContent = data.prompt;
+    out.classList.add("show");
+    out.scrollIntoView({behavior:"smooth", block:"nearest"});
+  }catch(err){
+    hint.textContent = t.errGeneric; hint.classList.add("err");
+  }finally{
+    btn.classList.remove("loading"); btn.disabled = false; $("goLabel").textContent = t.go;
+  }
+}
+$("go").addEventListener("click", generate);
+$("brief").addEventListener("keydown", e=>{
+  if((e.metaKey||e.ctrlKey) && e.key === "Enter") generate();
+});
+
+/* copy */
+$("copy").addEventListener("click", async ()=>{
+  const txt = $("outBody").textContent; if(!txt) return;
+  const t = LANGS[cur].t, c = $("copy");
+  try{ await navigator.clipboard.writeText(txt); }
+  catch{ const r=document.createRange(); r.selectNode($("outBody")); const s=getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand("copy"); s.removeAllRanges(); }
+  c.textContent = t.copied; c.classList.add("done");
+  setTimeout(()=>{ c.textContent = t.copy; c.classList.remove("done"); }, 1600);
+});
+
+/* init */
+cur = detectLang();
+buildLangSelect();
+applyLang(cur);
+</script>
+</body>
+</html>
