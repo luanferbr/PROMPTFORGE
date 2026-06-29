@@ -41,7 +41,7 @@ export default async function handler(req, res){
   const language = String(body.language || "English");
 
   if(!brief){ return res.status(400).json({ error: "Empty description." }); }
-  if(brief.length > 6000){ return res.status(400).json({ error: "Description too long." }); }
+  if(brief.length > 8000){ return res.status(400).json({ error: "Description too long." }); }
 
   const system = buildSystem(target, language);
   const model = "gemini-2.5-flash";
@@ -54,7 +54,7 @@ export default async function handler(req, res){
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: "user", parts: [{ text: brief }] }],
-        generationConfig: { temperature: 0.7, topP: 0.95, maxOutputTokens: 2048 }
+        generationConfig: { temperature: 0.7, topP: 0.95, maxOutputTokens: 32768 }
       })
     });
 
@@ -64,13 +64,15 @@ export default async function handler(req, res){
     }
 
     const data = await r.json();
-    const parts = data?.candidates?.[0]?.content?.parts;
+    const candidate = data?.candidates?.[0];
+    const parts = candidate?.content?.parts;
     const text = Array.isArray(parts) ? parts.map(p => p.text || "").join("") : "";
+    const truncated = candidate?.finishReason === "MAX_TOKENS";
 
     if(!text.trim()){
       return res.status(502).json({ error: "No content returned." });
     }
-    return res.status(200).json({ prompt: text.trim() });
+    return res.status(200).json({ prompt: text.trim(), truncated });
   }catch(e){
     return res.status(500).json({ error: "Request failed." });
   }
